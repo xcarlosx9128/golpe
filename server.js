@@ -21,7 +21,7 @@ const assets = new Map(Object.entries({
   '/carlos.jpeg':['carlos.jpeg','image/jpeg'], '/natie.jpeg':['natie.jpeg','image/jpeg'],
   '/': ['index.html','text/html'], '/style.css':['style.css','text/css'],
   '/app.js':['app.js','text/javascript'], '/game.js':['game.js','text/javascript'],
-  '/peerjs.min.js':['peerjs.min.js','text/javascript'], '/icon.svg':['icon.svg','image/svg+xml']
+  '/online.js':['online.js','text/javascript'], '/peerjs.min.js':['peerjs.min.js','text/javascript'], '/icon.svg':['icon.svg','image/svg+xml']
 }));
 function send(res, status, data) {
   res.writeHead(status, {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control':'no-store'});

@@ -6,7 +6,15 @@
   <link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <main>
+  <section id="entry" aria-labelledby="entry-title">
+    <div class="entry-content"><h1 id="entry-title">Elige tu jugador</h1>
+      <div class="seat-options">
+        <button data-seat="0"><img src="./carlos.jpeg" alt=""><strong>Carlos</strong><small>Jugador 1</small></button>
+        <button data-seat="1"><img src="./natie.jpeg" alt=""><strong>Natie</strong><small>Jugadora 2</small></button>
+      </div><p id="entry-status" role="status"></p>
+    </div>
+  </section>
+  <main hidden>
     <div class="layout">
       <section class="table-wrap" aria-label="Mesa">
         <div class="felt">
