@@ -1,4 +1,4 @@
-import * as online from './online.js?v=mesa-unica-2';
+import * as online from './online.js?v=reparto-3';
 import { faces, suits, face, newHand, act, bot, view, closing, describeRun, orderedRun, sameRank, pilePairs } from './game.js';
 
 const $ = id => document.getElementById(id);
