@@ -21,7 +21,21 @@ let room = read('golpe-room-v1', sessionStorage);
 let state = room ? null : view(practice, 0);
 let rev = -1, selected = null, busy = false, pollTimer, botTimer, noticeTimer, dialogType = '';
 let drawnId = null;
-const rival = () => room ? 'Rival' : 'La Casa';
+const profiles = ['Carlos','Natie'];
+let seat = room?.seat ?? null;
+const rival = () => room && profiles[1-seat] ? profiles[1-seat] : 'La Casa';
+function portrait(index) {
+  return '<img class="portrait portrait-'+index+'" src="./'+profiles[index].toLowerCase()+'.jpeg" alt="">';
+}
+function chooseProfile(code = '') {
+  show('profiles','<h2>¿Quién va a jugar?</h2><div class="profile-options">'+profiles.map((name,i) =>
+    '<button data-seat="'+i+'">'+portrait(i)+'<strong>'+name+'</strong><small>'+['Jugador 1','Jugadora 2'][i]+'</small></button>').join('')+'</div>');
+  document.querySelectorAll('[data-seat]').forEach(el => el.onclick = () => {
+    seat = Number(el.dataset.seat);
+    render();
+    friends(code);
+  });
+}
 function notify(message) {
   $('notice').textContent = message;
   $('notice').classList.add('show');
@@ -104,6 +118,10 @@ function render() {
   $('rival').textContent = $('their-name').textContent = rival();
   $('friends').lastChild.textContent = room ? ' Mi sala' : ' Jugar con amigos';
   $('hand-number').textContent = 'MANO '+String(s?.number ?? 1).padStart(2,'0');
+  $('my-name').textContent = profiles[seat] || 'Tú';
+  $('hand-label').textContent = profiles[seat] ? 'Tu mano · '+profiles[seat] : 'Tu mano';
+  $('my-avatar').innerHTML = profiles[seat] ? portrait(seat) : '';
+  $('their-avatar').innerHTML = room && profiles[seat] ? portrait(1-seat) : '';
   $('my-score').textContent = String(s?.score[0] ?? 0).padStart(2,'0');
   $('their-score').textContent = String(s?.score[1] ?? 0).padStart(2,'0');
   const count = s?.otherCount ?? 0;
@@ -193,7 +211,7 @@ function refreshPractice() {
 }
 async function api(path, method = 'GET', data, key) {
   if (online) {
-    if (path === '/api/rooms' || path.endsWith('/join')) return online.openRoom(path.split('/')[3]);
+    if (path === '/api/rooms' || path.endsWith('/join')) return online.openRoom(path.split('/')[3],data.seat);
     return online.request(path.slice(roomPath().length),data);
   }
   const res = await fetch(path, {method, headers:{'Content-Type':'application/json', ...(key ? {Authorization:'Bearer '+key} : {})}, body:data === undefined ? undefined : JSON.stringify(data)});
@@ -257,7 +275,7 @@ function showResult() {
   if (!state?.result) return;
   const r = state.result;
   const lines = r.layouts.map((layout,i) => {
-    const who = i ? rival() : 'Tú';
+    const who = i ? rival() : profiles[seat] || 'Tú';
     if (!layout) return '<div class="result-line"><strong>'+who+'</strong><p>Sin dos jugadas · '+(i ? r.opponentHand : [...state.hand,...(state.melds?.[0] ?? []).flatMap(m => m.cards)]).map(face).join(' ')+'</p></div>';
     return '<div class="result-line"><strong>'+who+' · '+layout.points+' puntos</strong><p>'+layout.groups.map(describeRun).join('<br>')+'</p><p>'+(layout.left ? 'Sobra '+face(layout.left) : 'Siete cartas combinadas')+'</p></div>';
   }).join('');
@@ -288,6 +306,12 @@ function friends(code = '') {
     return;
   }
   show('friends','<h2>Jugar con amigos</h2><p>Crea una mesa para dos y comparte el código con tu rival.</p><button id="create" class="primary wide">Crear sala</button><hr><form id="join"><label for="code">Código de la sala</label><div class="input-row"><input id="code" maxlength="6" required pattern="[a-zA-Z2-9]{6}" autocomplete="off" placeholder="ABC234"><button class="secondary">Unirme</button></div></form><p class="dialog-error" id="error" role="alert"></p>');
+  if (!profiles[seat]) return chooseProfile(code);
+  const change = document.createElement('button');
+  change.className = 'secondary wide';
+  change.textContent = profiles[seat]+' · Cambiar perfil';
+  change.onclick = () => chooseProfile($('code').value);
+  $('dialog-content').prepend(change);
   if (typeof code === 'string') $('code').value = code;
   $('create').onclick = () => enter();
   $('join').onsubmit = e => { e.preventDefault(); enter($('code').value.trim().toUpperCase()); };
@@ -296,7 +320,7 @@ async function enter(code) {
   const form = $('dialog-content');
   form.querySelectorAll('button').forEach(b => b.disabled = true);
   try {
-    room = await api('/api/rooms'+(code ? '/'+code+'/join' : ''),'POST');
+    room = await api('/api/rooms'+(code ? '/'+code+'/join' : ''),'POST',{seat});
     sessionStorage.setItem('golpe-room-v1',JSON.stringify(room));
     clearTimeout(botTimer); state = null; rev = -1; selected = null;
     history.replaceState(null,'','?sala='+room.code); render(); friends(); poll();
@@ -311,7 +335,7 @@ document.querySelectorAll('.rules-open').forEach(el => el.onclick = rules);
 $('friends').onclick = () => friends();
 const invited = new URLSearchParams(location.search).get('sala')?.toUpperCase();
 if (invited && invited !== room?.code && /^[A-Z2-9]{6}$/.test(invited)) {
-  room = null; refreshPractice(); friends(invited);
+  room = null; refreshPractice(); chooseProfile(invited);
 } else if (room) {
   render(); friends(); poll();
-} else refreshPractice();
+} else { refreshPractice(); chooseProfile(); }
