@@ -16,9 +16,17 @@ test('dos barajas, cuatro comodines y reparto sin duplicar cartas', () => {
     assert.equal(g.phase,'discard');
   }
 });
-test('escaleras del mismo palo, ases en los extremos y varios jokers', () => {
-  for (const spec of ['1♥ 2♥ 3♥','12♥ 13♥ 1♥','2♥ * * 5♥']) assert.ok(run(hand(spec)));
-  for (const spec of ['13♥ 1♥ 2♥','2♥ 2♥ *','2♥ 3♠ 4♥','2♣ * 7♣']) assert.equal(run(hand(spec)),false);
+test('escaleras del mismo palo que pueden pasar del rey al dos y usar jokers', () => {
+  for (const spec of ['1♥ 2♥ 3♥','12♥ 13♥ 1♥','13♥ 1♥ 2♥','3♥ 13♥ 2♥ 1♥','13♥ * 2♥','2♥ * * 5♥']) assert.ok(run(hand(spec)));
+  for (const spec of ['13♥ 2♥ 3♥','13♥ 1♠ 2♥','2♥ 2♥ *','2♥ 3♠ 4♥','2♣ * 7♣']) assert.equal(run(hand(spec)),false);
+});
+test('Natie cierra con Q-K-A-2 y gana el empate a cero por golpear', () => {
+  const g = newHand(null,1);
+  g.hands = [hand('* 2♥ 3♥ 7♠ 7♦ 7♠ 7♣'), hand('12♦ 13♦ 1♦ * 7♥ 8♥ 2♦')];
+  g.phase = 'draw';
+  act(g,1,'knock');
+  assert.deepEqual(g.result.layouts.map(layout => layout.points), [0,0]);
+  assert.equal(g.result.winner,1);
 });
 test('el cierre usa siete cartas distintas y acomoda los comodines', () => {
   assert.equal(closing(hand('2♥ 3♥ 4♥ 8♠ 9♠ 10♠ 11♠')).points,0);
