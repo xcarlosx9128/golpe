@@ -1,4 +1,4 @@
-import * as online from './online.js';
+import * as online from './online.js?v=mesa-unica-2';
 import { faces, suits, face, newHand, act, bot, view, closing, describeRun, orderedRun, sameRank, pilePairs } from './game.js';
 
 const $ = id => document.getElementById(id);
@@ -52,7 +52,10 @@ seats.forEach((button,i)=>button.onclick=async()=>{
   try {
     room=await online.claim(i);
     seat=i;selected=null;rev=-1;state=null;
-    $('entry-status').textContent='Esperando a '+profiles[1-i]+'…';
+    stopWatching?.(); stopWatching=null;
+    render();
+    $('entry').hidden=true;
+    document.querySelector('main').hidden=false;
     poll();
   } catch(err) {
     if(err.message.includes('ocupado')) occupied[i]=true;
@@ -188,7 +191,7 @@ function render() {
   actions.replaceChildren();
   let turn, hint;
   if (!s) {
-    turn = 'Esperando al rival'; hint = 'Comparte el código de tu mesa.';
+    turn = 'Esperando a '+rival()+'…'; hint = 'Las cartas se reparten cuando ambos estén en la mesa.';
     
   } else if (s.result) {
     turn = resultTitle(s.result); hint = 'Mano '+s.number+' finalizada.';
@@ -234,12 +237,10 @@ function refreshPractice() {
 }
 function accept(data) {
   if (data.rev <= rev) return;
-  const waiting = !state;
   const ended = state?.result;
   trackDraw(data.state); rev = data.rev; state = data.state; selected = null;
   if (dialogType === 'pair') close();
   render();
-  if (waiting && state) { stopWatching?.();stopWatching=null;$('entry').hidden=true;document.querySelector('main').hidden=false; }
   if (!ended && state?.result) showResult();
   if (ended && !state?.result && dialogType === 'result') close();
 }
