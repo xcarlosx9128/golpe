@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#163e33"><title>Golpe · Mesa de juego</title>
-  <link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./style.css">
+  <link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./style.css?v=mesa-unica-2">
 </head>
 <body>
   <section id="entry" aria-labelledby="entry-title">
     <div class="entry-content"><h1 id="entry-title">Elige tu jugador</h1>
       <div class="seat-options">
-        <button data-seat="0"><img src="./carlos.jpeg" alt=""><strong>Carlos</strong><small>Jugador 1</small></button>
-        <button data-seat="1"><img src="./natie.jpeg" alt=""><strong>Natie</strong><small>Jugadora 2</small></button>
+        <button data-seat="0"><img width="180" height="180" src="./carlos.jpeg" alt=""><strong>Carlos</strong><small>Jugador 1</small></button>
+        <button data-seat="1"><img width="180" height="180" src="./natie.jpeg" alt=""><strong>Natie</strong><small>Jugadora 2</small></button>
       </div><p id="entry-status" role="status"></p>
     </div>
   </section>
@@ -39,5 +39,5 @@
   <dialog id="dialog"><div class="dialog-top"><span class="dialog-mark">♠</span><button id="close-dialog" aria-label="Cerrar"><i data-icon="x"></i></button></div><div id="dialog-content"></div></dialog>
   <div id="notice" role="status" aria-live="polite"></div>
   <script src="./peerjs.min.js"></script>
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js?v=mesa-unica-2"></script>
 </body></html>
