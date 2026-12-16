@@ -18,6 +18,7 @@ function invitation(req, code) {
   return origin.href;
 }
 const assets = new Map(Object.entries({
+  '/carlos.jpeg':['carlos.jpeg','image/jpeg'], '/natie.jpeg':['natie.jpeg','image/jpeg'],
   '/': ['index.html','text/html'], '/style.css':['style.css','text/css'],
   '/app.js':['app.js','text/javascript'], '/game.js':['game.js','text/javascript'],
   '/peerjs.min.js':['peerjs.min.js','text/javascript'], '/icon.svg':['icon.svg','image/svg+xml']
@@ -44,23 +45,27 @@ const server = http.createServer(async (req, res) => {
       return res.end(data);
     }
     if (path === '/api/rooms' && req.method === 'POST') {
+      const {seat = 0} = await body(req);
+      if (![0,1].includes(seat)) throw Error('Elige un perfil.');
       let code;
       do { code = Array.from({length: 6}, () => alphabet[randomInt(alphabet.length)]).join(''); } while (rooms.has(code));
       const key = token();
-      rooms.set(code, {keys:[key], game:null, changed:Date.now(), rev:0});
-      return send(res, 201, {code, key, invite: invitation(req,code)});
+      rooms.set(code, {keys:seat === 0 ? [key,null] : [null,key], game:null, changed:Date.now(), rev:0});
+      return send(res, 201, {code, key, seat, invite: invitation(req,code)});
     }
     const match = path.match(/^\/api\/rooms\/([A-Z2-9]{6})(?:\/(join|move|next))?$/);
     const room = match && rooms.get(match[1]);
     if (!room) return send(res, 404, {error:'No se encontró la sala.'});
     if (match[2] === 'join' && req.method === 'POST') {
-      if (room.keys.length > 1) return send(res, 409, {error:'Esta mesa ya tiene dos jugadores.'});
+      const {seat = room.keys.indexOf(null)} = await body(req);
+      if (room.keys.every(Boolean)) return send(res, 409, {error:'Esta mesa ya tiene dos jugadores.'});
       const key = token();
-      room.keys.push(key);
+      if (![0,1].includes(seat) || room.keys[seat]) throw Error('Ese perfil ya está en la mesa. Elige el otro perfil.');
+      room.keys[seat] = key;
       room.game = newHand();
       room.rev++;
       room.changed = Date.now();
-      return send(res, 200, {code: match[1], key, invite: invitation(req,match[1])});
+      return send(res, 200, {code: match[1], key, seat, invite: invitation(req,match[1])});
     }
     const p = room.keys.indexOf(req.headers.authorization?.replace(/^Bearer /, ''));
     if (p < 0) return send(res, 403, {error:'La sesión no pertenece a esta mesa.'});
