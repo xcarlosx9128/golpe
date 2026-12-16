@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#163e33"><title>Golpe · Mesa de juego</title>
+  <link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <div class="layout">
+      <section class="table-wrap" aria-label="Mesa">
+        <div class="felt">
+          <div class="stitch"></div>
+          <div class="table-meta"><span><i class="live-dot"></i><b id="table-name">MESA DE PRÁCTICA</b></span><div class="table-tools"><button popovertarget="table-info">Mesa ☰</button><button class="friends" id="friends"><i data-icon="users"></i> Jugar con amigos</button></div><span id="hand-number">MANO 01</span></div>
+          <div class="opponent"><div class="opp-label"><i data-icon="user"></i><b id="rival">La Casa</b></div><div id="backs" aria-label="Cartas del rival"></div></div>
+          <div id="their-melds" class="melds" aria-label="Jugadas del rival"></div>
+          <div class="piles"><div class="pile"><button id="stock" aria-label="Robar del mazo" class="card-back large-back"><span class="emblem">♠</span></button><span id="stock-label">Mazo</span></div><div class="pile"><button id="pile" aria-label="Tomar del descarte"></button><span>Descarte</span></div></div>
+          <div id="my-melds" class="melds" aria-label="Tus jugadas"></div>
+          <div class="hand-title"><span class="hand-line"></span><b>TU MANO</b><span class="hand-line"></span></div>
+          <div class="hand" id="cards" aria-label="Tu mano"></div>
+        <div class="controls"><div class="turn-block"><div class="turn-icon"><i data-icon="hand"></i></div><div><strong id="turn"></strong><p id="hint"></p></div></div><div class="actions" id="actions"></div></div>
+        </div>
+      </section>
+      <aside id="table-info" popover><div class="menu-head"><span id="mode"></span><button popovertarget="table-info" aria-label="Cerrar menú">✕</button></div>
+        <section class="panel"><div class="panel-heading"><i data-icon="trophy"></i><h2>Marcador</h2></div><div class="scores"><div><span><i class="score-dot"></i> Tú</span><strong id="my-score">00</strong></div><div><span><i class="score-dot gold"></i> <b id="their-name">La Casa</b></span><strong id="their-score">00</strong></div></div><div class="panel-foot">Manos ganadas</div></section>
+        <section class="panel"><div class="panel-heading"><i data-icon="history"></i><h2>Actividad</h2></div><ol id="activity" aria-label="Últimas jugadas"></ol></section>
+        <section class="guide"><div class="guide-art" aria-hidden="true"><i>♣</i><b>♠</b></div><h2>Cómo golpear</h2><p>Combina escaleras o cartas del mismo valor en dos grupos de 3 y 4, o de 3 y 3 con una carta sobrante.</p><button class="rules-open">Ver reglas <i data-icon="arrow"></i></button></section>
+      </aside>
+    </div>
+  </main>
+  <dialog id="dialog"><div class="dialog-top"><span class="dialog-mark">♠</span><button id="close-dialog" aria-label="Cerrar"><i data-icon="x"></i></button></div><div id="dialog-content"></div></dialog>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <script src="./peerjs.min.js"></script>
+  <script type="module" src="./app.js"></script>
+</body></html>
