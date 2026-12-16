@@ -1,4 +1,4 @@
-const online = location.hostname.endsWith('.github.io') ? await import('./online.js') : null;
+import * as online from './online.js';
 import { faces, suits, face, newHand, act, bot, view, closing, describeRun, orderedRun, sameRank, pilePairs } from './game.js';
 
 const $ = id => document.getElementById(id);
@@ -17,7 +17,7 @@ function read(key, storage) {
   try { return JSON.parse(storage.getItem(key)); } catch { return null; }
 }
 let practice = read('golpe-practice-v1', localStorage) || newHand();
-let room = read('golpe-room-v1', sessionStorage);
+let room = null;
 let state = room ? null : view(practice, 0);
 let rev = -1, selected = null, busy = false, pollTimer, botTimer, noticeTimer, dialogType = '';
 let drawnId = null;
@@ -27,15 +27,38 @@ const rival = () => room && profiles[1-seat] ? profiles[1-seat] : 'La Casa';
 function portrait(index) {
   return '<img class="portrait portrait-'+index+'" src="./'+profiles[index].toLowerCase()+'.jpeg" alt="">';
 }
-function chooseProfile(code = '') {
-  show('profiles','<h2>¿Quién va a jugar?</h2><div class="profile-options">'+profiles.map((name,i) =>
-    '<button data-seat="'+i+'">'+portrait(i)+'<strong>'+name+'</strong><small>'+['Jugador 1','Jugadora 2'][i]+'</small></button>').join('')+'</div>');
-  document.querySelectorAll('[data-seat]').forEach(el => el.onclick = () => {
-    seat = Number(el.dataset.seat);
-    render();
-    friends(code);
+const seats = [...document.querySelectorAll('[data-seat]')];
+let stopWatching, claiming = false;
+const occupied = [false,false];
+function paintSeats() {
+  seats.forEach((button,i)=>{
+    button.disabled = occupied[i] || claiming || !!room;
+    button.classList.toggle('occupied',occupied[i] && seat !== i);
+    button.classList.toggle('mine',seat === i);
+    button.querySelector('small').textContent = seat === i ? 'Tu perfil' : occupied[i] ? 'Ocupado' : ['Jugador 1','Jugadora 2'][i];
   });
 }
+function chooseProfile() {
+  document.querySelector('main').hidden=true;
+  $('entry').hidden=false;
+  seat=null;occupied.fill(false);paintSeats();
+  $('entry-status').textContent='';
+  stopWatching?.();
+  stopWatching=online.watchSeats((i,taken)=>{occupied[i]=taken;paintSeats();});
+}
+seats.forEach((button,i)=>button.onclick=async()=>{
+  if (room || claiming || occupied[i]) return;
+  claiming=true;paintSeats();$('entry-status').textContent='Conectando…';
+  try {
+    room=await online.claim(i);
+    seat=i;selected=null;rev=-1;state=null;
+    $('entry-status').textContent='Esperando a '+profiles[1-i]+'…';
+    poll();
+  } catch(err) {
+    if(err.message.includes('ocupado')) occupied[i]=true;
+    $('entry-status').textContent=err.message;
+  } finally {claiming=false;paintSeats();}
+});
 function notify(message) {
   $('notice').textContent = message;
   $('notice').classList.add('show');
@@ -113,10 +136,10 @@ function choosePile() {
 }
 function render() {
   const s = state;
-  $('mode').textContent = room ? 'Sala '+room.code : 'Modo práctica';
+  $('mode').textContent = room ? 'Carlos y Natie' : 'Modo práctica';
   $('table-name').textContent = room ? 'MESA PRIVADA' : 'MESA DE PRÁCTICA';
   $('rival').textContent = $('their-name').textContent = rival();
-  $('friends').lastChild.textContent = room ? ' Mi sala' : ' Jugar con amigos';
+  $('friends').lastChild.textContent = ' Salir';
   $('hand-number').textContent = 'MANO '+String(s?.number ?? 1).padStart(2,'0');
   $('my-name').textContent = profiles[seat] || 'Tú';
   $('hand-label').textContent = profiles[seat] ? 'Tu mano · '+profiles[seat] : 'Tu mano';
@@ -166,7 +189,7 @@ function render() {
   let turn, hint;
   if (!s) {
     turn = 'Esperando al rival'; hint = 'Comparte el código de tu mesa.';
-    button(actions,'Ver sala',friends,true);
+    
   } else if (s.result) {
     turn = resultTitle(s.result); hint = 'Mano '+s.number+' finalizada.';
     button(actions,'Ver cierre',showResult);
@@ -209,17 +232,6 @@ function refreshPractice() {
     if (state.result) showResult();
   }, 950);
 }
-async function api(path, method = 'GET', data, key) {
-  if (online) {
-    if (path === '/api/rooms' || path.endsWith('/join')) return online.openRoom(path.split('/')[3],data.seat);
-    return online.request(path.slice(roomPath().length),data);
-  }
-  const res = await fetch(path, {method, headers:{'Content-Type':'application/json', ...(key ? {Authorization:'Bearer '+key} : {})}, body:data === undefined ? undefined : JSON.stringify(data)});
-  const value = await res.json();
-  if (!res.ok) throw Object.assign(Error(value.error || 'No se pudo conectar.'), {status:res.status});
-  return value;
-}
-function roomPath() { return '/api/rooms/'+room.code; }
 function accept(data) {
   if (data.rev <= rev) return;
   const waiting = !state;
@@ -227,7 +239,7 @@ function accept(data) {
   trackDraw(data.state); rev = data.rev; state = data.state; selected = null;
   if (dialogType === 'pair') close();
   render();
-  if (waiting && state && dialogType === 'friends') close();
+  if (waiting && state) { stopWatching?.();stopWatching=null;$('entry').hidden=true;document.querySelector('main').hidden=false; }
   if (!ended && state?.result) showResult();
   if (ended && !state?.result && dialogType === 'result') close();
 }
@@ -236,11 +248,11 @@ async function poll() {
   const current = room;
   if (!current) return;
   try {
-    const data = await api(roomPath(),'GET',undefined,current.key);
+    const data = await online.request();
     if (room === current) accept(data);
   } catch (err) {
     if (room !== current) return;
-    if ([403,404].includes(err.status)) { leave(); notify('La sala ha caducado. Volviste a la práctica.'); return; }
+    if ([403,404].includes(err.status)) { leave(); $('entry-status').textContent='La otra persona se desconectó. Elige tu perfil para volver a jugar.'; return; }
     $('hint').textContent = 'Reconectando con la sala…';
   }
   if (room === current) pollTimer = setTimeout(poll,1100);
@@ -249,7 +261,7 @@ async function changeRoom(path, data) {
   const current = room;
   busy = true; render();
   try {
-    const result = await api(roomPath()+path,'POST',{...data,rev},current.key);
+    const result = await online.request(path,{...data,rev});
     if (room === current) accept(result);
   } catch (err) { notify(err.message); }
   finally { busy = false; render(); }
@@ -287,55 +299,15 @@ function rules() {
   $('understood').onclick = close;
 }
 function leave() {
-  online?.disconnect();
-  clearTimeout(pollTimer); room = null; rev = -1; selected = null;
-  sessionStorage.removeItem('golpe-room-v1');
-  history.replaceState(null,'',location.pathname);
+  online.disconnect();
+  clearTimeout(pollTimer);room=null;rev=-1;selected=null;
   if ($('dialog').open) close();
-  refreshPractice();
-}
-function friends(code = '') {
-  if (room) {
-    show('friends','<h2>Mesa privada</h2><p>'+(!state ? 'Comparte este código para que otra persona se siente a la mesa.' : 'Estás jugando en una sala de dos personas.')+'</p><div class="room-code">'+room.code+'</div><button id="copy" class="primary wide">Copiar enlace de la sala</button><button id="leave" class="secondary wide">Volver a practicar</button>');
-    $('copy').onclick = async () => {
-      const url = new URL(room.invite || location.pathname,location.href); url.searchParams.set('sala',room.code);
-      try { await navigator.clipboard.writeText(url.href); $('copy').textContent = 'Enlace copiado'; }
-      catch { const input = document.createElement('input'); input.value = url.href; input.readOnly = true; input.style.width = '100%'; $('copy').replaceWith(input); input.select(); }
-    };
-    $('leave').onclick = leave;
-    return;
-  }
-  show('friends','<h2>Jugar con amigos</h2><p>Crea una mesa para dos y comparte el código con tu rival.</p><button id="create" class="primary wide">Crear sala</button><hr><form id="join"><label for="code">Código de la sala</label><div class="input-row"><input id="code" maxlength="6" required pattern="[a-zA-Z2-9]{6}" autocomplete="off" placeholder="ABC234"><button class="secondary">Unirme</button></div></form><p class="dialog-error" id="error" role="alert"></p>');
-  if (!profiles[seat]) return chooseProfile(code);
-  const change = document.createElement('button');
-  change.className = 'secondary wide';
-  change.textContent = profiles[seat]+' · Cambiar perfil';
-  change.onclick = () => chooseProfile($('code').value);
-  $('dialog-content').prepend(change);
-  if (typeof code === 'string') $('code').value = code;
-  $('create').onclick = () => enter();
-  $('join').onsubmit = e => { e.preventDefault(); enter($('code').value.trim().toUpperCase()); };
-}
-async function enter(code) {
-  const form = $('dialog-content');
-  form.querySelectorAll('button').forEach(b => b.disabled = true);
-  try {
-    room = await api('/api/rooms'+(code ? '/'+code+'/join' : ''),'POST',{seat});
-    sessionStorage.setItem('golpe-room-v1',JSON.stringify(room));
-    clearTimeout(botTimer); state = null; rev = -1; selected = null;
-    history.replaceState(null,'','?sala='+room.code); render(); friends(); poll();
-  } catch (err) {
-    if ($('error')) $('error').textContent = err.message;
-    form.querySelectorAll('button').forEach(b => b.disabled = false);
-  }
+  chooseProfile();
 }
 $('stock').onclick = () => move('stock');
 $('pile').onclick = choosePile;
 document.querySelectorAll('.rules-open').forEach(el => el.onclick = rules);
-$('friends').onclick = () => friends();
-const invited = new URLSearchParams(location.search).get('sala')?.toUpperCase();
-if (invited && invited !== room?.code && /^[A-Z2-9]{6}$/.test(invited)) {
-  room = null; refreshPractice(); chooseProfile(invited);
-} else if (room) {
-  render(); friends(); poll();
-} else { refreshPractice(); chooseProfile(); }
+$('friends').onclick = leave;
+window.addEventListener('pagehide',()=>{stopWatching?.();online.disconnect();});
+window.addEventListener('pageshow',e=>{if(e.persisted) leave();});
+chooseProfile();
