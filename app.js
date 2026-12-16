@@ -1,5 +1,5 @@
-import * as online from './online.js?v=reparto-3';
-import { faces, suits, face, newHand, act, bot, view, closing, describeRun, orderedRun, sameRank, pilePairs } from './game.js';
+import * as online from './online.js?v=marcador-1';
+import { faces, suits, face, newHand, act, bot, view, closing, describeRun, orderedRun, sameRank, pilePairs } from './game.js?v=marcador-1';
 
 const $ = id => document.getElementById(id);
 const icons = {
@@ -148,8 +148,9 @@ function render() {
   $('hand-label').textContent = profiles[seat] ? 'Tu mano · '+profiles[seat] : 'Tu mano';
   $('my-avatar').innerHTML = profiles[seat] ? portrait(seat) : '';
   $('their-avatar').innerHTML = room && profiles[seat] ? portrait(1-seat) : '';
-  $('my-score').textContent = String(s?.score[0] ?? 0).padStart(2,'0');
-  $('their-score').textContent = String(s?.score[1] ?? 0).padStart(2,'0');
+  const totals = s?.score ?? (seat === 1 ? online.savedScore().reverse() : online.savedScore());
+  $('my-score').textContent = String(totals[0]).padStart(2,'0');
+  $('their-score').textContent = String(totals[1]).padStart(2,'0');
   const count = s?.otherCount ?? 0;
   $('backs').innerHTML = Array.from({length:count},(_,i) => {
     const offset = i-(count-1)/2;
@@ -287,16 +288,17 @@ function resultTitle(result) {
 function showResult() {
   if (!state?.result) return;
   const r = state.result;
+  const tied = r.layouts.every(Boolean) && r.layouts[0].points === r.layouts[1].points;
   const lines = r.layouts.map((layout,i) => {
     const who = i ? rival() : profiles[seat] || 'Tú';
     if (!layout) return '<div class="result-line"><strong>'+who+'</strong><p>Sin dos jugadas · '+(i ? r.opponentHand : [...state.hand,...(state.melds?.[0] ?? []).flatMap(m => m.cards)]).map(face).join(' ')+'</p></div>';
     return '<div class="result-line"><strong>'+who+' · '+layout.points+' puntos</strong><p>'+layout.groups.map(describeRun).join('<br>')+'</p><p>'+(layout.left ? 'Sobra '+face(layout.left) : 'Siete cartas combinadas')+'</p></div>';
   }).join('');
-  show('result','<h2>'+resultTitle(r)+'</h2>'+lines+'<button id="next" class="primary wide">Siguiente mano</button>');
+  show('result','<h2>'+resultTitle(r)+'</h2>'+(tied ? '<p>Empate en puntos. Gana quien golpeó.</p>' : '')+lines+'<button id="next" class="primary wide">Siguiente mano</button>');
   $('next').onclick = nextHand;
 }
 function rules() {
-  show('rules','<h2>Reglas de Golpe</h2><p>Dos jugadores, dos barajas de 52 cartas y cuatro jokers.</p><ol><li><b>Reparte 7 y 8.</b> En la primera mano, el azar decide quién recibe 8. Después, las recibe quien ganó. Quien tiene 8 empieza descartando.</li><li><b>Roba y descarta.</b> Roba del mazo y pulsa dos veces la misma carta libre para descartarla. La primera pulsación la selecciona y la segunda la envía al descarte.</li><li><b>Toma el descarte rival.</b> Puedes tomarlo si formas un trío o una escalera de tres con dos cartas libres de tu mano. Pueden ser dos cartas naturales, o una natural y un joker. Si hay varias parejas válidas, elige una. Las tres cartas quedan boca arriba para ambos jugadores y puedes completar la jugada con una cuarta al cerrar.</li><li><b>Arma tus jugadas.</b> Puedes juntar cartas del mismo valor, incluso del mismo palo si son de barajas distintas. Para una escalera, usa cartas consecutivas del mismo palo. El as puede ir antes del 2 o después del rey. Los jokers sustituyen cartas y puedes combinar varios en una escalera.</li><li><b>Golpea.</b> Al inicio de tu turno, antes de robar, pulsa Golpear. Cuentan las jugadas en mesa y en mano. Si robas del mazo o del descarte, descarta y espera a tu siguiente turno. Necesitas una jugada de 3 y otra de 4, o dos jugadas de 3. El juego acomoda tus jokers y elige el cierre con menos puntos.</li><li><b>Compara las manos.</b> El rival muestra sus 7 cartas. Si solo uno tiene dos jugadas, gana. Si ambos las tienen, gana quien sume menos puntos. Una mano completa vale 0. Si sobra una carta, cuenta su valor: 2–10, J = 11, Q = 12, K = 13 y A = 14. En empate nadie suma y se sortea el próximo reparto.</li></ol><button class="primary wide" id="understood">Volver a la mesa</button>');
+  show('rules','<h2>Reglas de Golpe</h2><p>Dos jugadores, dos barajas de 52 cartas y cuatro jokers.</p><ol><li><b>Reparte 7 y 8.</b> En la primera mano, el azar decide quién recibe 8. Después, las recibe quien ganó. Quien tiene 8 empieza descartando.</li><li><b>Roba y descarta.</b> Roba del mazo y pulsa dos veces la misma carta libre para descartarla. La primera pulsación la selecciona y la segunda la envía al descarte.</li><li><b>Toma el descarte rival.</b> Puedes tomarlo si formas un trío o una escalera de tres con dos cartas libres de tu mano. Pueden ser dos cartas naturales, o una natural y un joker. Si hay varias parejas válidas, elige una. Las tres cartas quedan boca arriba para ambos jugadores y puedes completar la jugada con una cuarta al cerrar.</li><li><b>Arma tus jugadas.</b> Puedes juntar cartas del mismo valor, incluso del mismo palo si son de barajas distintas. Para una escalera, usa cartas consecutivas del mismo palo. El as puede ir antes del 2 o después del rey. Los jokers sustituyen cartas y puedes combinar varios en una escalera.</li><li><b>Golpea.</b> Al inicio de tu turno, antes de robar, pulsa Golpear. Cuentan las jugadas en mesa y en mano. Si robas del mazo o del descarte, descarta y espera a tu siguiente turno. Necesitas una jugada de 3 y otra de 4, o dos jugadas de 3. El juego acomoda tus jokers y elige el cierre con menos puntos.</li><li><b>Compara las manos.</b> El rival muestra sus 7 cartas. Si solo uno tiene dos jugadas, gana. Si ambos las tienen, gana quien sume menos puntos. Una mano completa vale 0. Si sobra una carta, cuenta su valor: 2–10, J = 11, Q = 12, K = 13 y A = 14. Si empatan en puntos, gana quien golpeó y recibe 8 cartas en la siguiente mano.</li></ol><button class="primary wide" id="understood">Volver a la mesa</button>');
   $('understood').onclick = close;
 }
 function leave() {

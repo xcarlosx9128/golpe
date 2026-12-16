@@ -1,8 +1,8 @@
-﻿import {generateSecretKey,getPublicKey,finalizeEvent,verifyEvent,cipher} from './relay-crypto.js';
+import {generateSecretKey,getPublicKey,finalizeEvent,verifyEvent,cipher} from './relay-crypto.js';
 
 // Short-lived relay events. Hands and moves are encrypted for the opposite browser.
 const endpoints=['wss://nos.lol','wss://relay.primal.net'];
-const topic='2db7a322584741afbeccce3a926f0893';
+const topic='4f5f4d872d084d87ac18fabb58a693ff';
 const kind=21134;
 export function connectRelay(onMessage,onReady) {
   const secret=generateSecretKey(), id=getPublicKey(secret);
