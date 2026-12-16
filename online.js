@@ -1,19 +1,21 @@
-import {newHand,act,view} from './game.js?v=marcador-1';
+import {newHand,act,view} from './game.js?v=escaleras-2';
 import {connectRelay} from './relay.js?v=marcador-1';
 
 const seatId=i=>'golpe-xcarlosx9128-mesa-personal-v4-'+i;
 const ended=()=>Object.assign(Error('La otra persona se desconectó.'),{status:404});
 let session;
 const scoreKey = 'golpe-marcador-carlos-natie-1';
+// Confirmed match score in seat order: Carlos, Natie.
+const confirmedScore = [22,24];
 function validScore(score) {
   return Array.isArray(score) && score.length === 2 && score.every(n => Number.isSafeInteger(n) && n >= 0);
 }
 export function savedScore() {
   try {
     const score = JSON.parse(localStorage.getItem(scoreKey));
-    if (validScore(score)) return score;
+    if (validScore(score)) return score.map((wins,i) => Math.max(wins,confirmedScore[i]));
   } catch {}
-  return [0,0];
+  return confirmedScore.slice();
 }
 function saveScore(score) {
   if (!validScore(score)) return;

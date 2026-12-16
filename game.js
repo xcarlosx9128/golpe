@@ -41,11 +41,10 @@ function runStart(cards) {
   const natural = cards.filter(c => c.rank);
   if (!natural.length) return 1;
   if (natural.some(c => c.suit !== natural[0].suit)) return null;
-  for (const ace of [1, 14]) {
-    const values = natural.map(c => c.rank === 1 ? ace : c.rank);
-    if (new Set(values).size === values.length && Math.max(...values) - Math.min(...values) < cards.length) {
-      return Math.max(1, Math.max(...values) - cards.length + 1);
-    }
+  if (new Set(natural.map(c => c.rank)).size !== natural.length) return null;
+  for (let start = 1; start <= 13; start++) {
+    // Count forward around K-A-2. Jokers fill the unoccupied positions.
+    if (natural.every(c => (c.rank - start + 13) % 13 < cards.length)) return start;
   }
   return null;
 }
