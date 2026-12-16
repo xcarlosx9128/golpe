@@ -121,3 +121,18 @@ test('el rey descartado permite elegir entre J-Q-K y tres reyes de dos barajas',
   }
   assert.equal(closing(hand('13♣ 13♠ 13♠ 2♦ 3♦ 4♦ 5♦')).points,0);
 });
+
+test('en empate gana quien golpea, suma una victoria y abre la próxima mano', () => {
+  for (const knocker of [0,1]) {
+    for (const extra of ['11♠','13♦']) {
+      const g = newHand(null,knocker);
+      g.hands = [0,1].map(() => hand('2♥ 3♥ 4♥ 8♠ 9♠ 10♠ '+extra));
+      g.phase = 'draw';
+      act(g,knocker,'knock');
+      assert.equal(g.result.winner,knocker);
+      assert.equal(g.score[knocker],1);
+      assert.equal(g.score[1-knocker],0);
+      assert.equal(newHand(g).turn,knocker);
+    }
+  }
+});

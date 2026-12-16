@@ -115,9 +115,9 @@ export function act(g, player, action, id, pair) {
     const layout = closing(hand, melds);
     if (!layout) throw Error('Necesitas dos jugadas para golpear.');
     const other = closing(g.hands[1 - player], g.melds?.[1-player]);
-    const winner = !other || layout.points < other.points ? player : layout.points > other.points ? 1 - player : null;
+    const winner = !other || layout.points <= other.points ? player : 1 - player;
     g.result = {winner, knocker: player, layouts: player === 0 ? [layout, other] : [other, layout]};
-    if (winner !== null) g.score[winner]++;
+    g.score[winner]++;
     record(g, player, 'golpea y cierra la mano.');
     return;
   }

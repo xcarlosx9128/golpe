@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#163e33"><title>Golpe · Mesa de juego</title>
-  <link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./style.css?v=reparto-3">
+  <link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./style.css?v=marcador-1">
 </head>
 <body>
   <section id="entry" aria-labelledby="entry-title">
@@ -30,7 +30,7 @@
         </div>
       </section>
       <aside id="table-info" popover><div class="menu-head"><span id="mode"></span><button popovertarget="table-info" aria-label="Cerrar menú">✕</button></div>
-        <section class="panel"><div class="panel-heading"><i data-icon="trophy"></i><h2>Marcador</h2></div><div class="scores"><div><span><i class="score-dot"></i> <b id="my-name">Tú</b></span><strong id="my-score">00</strong></div><div><span><i class="score-dot gold"></i> <b id="their-name">La Casa</b></span><strong id="their-score">00</strong></div></div><div class="panel-foot">Manos ganadas</div></section>
+        <section class="panel"><div class="panel-heading"><i data-icon="trophy"></i><h2>Marcador</h2></div><div class="scores"><div><span><i class="score-dot"></i> <b id="my-name">Tú</b></span><strong id="my-score">00</strong></div><div><span><i class="score-dot gold"></i> <b id="their-name">La Casa</b></span><strong id="their-score">00</strong></div></div><div class="panel-foot">1 punto por mano ganada</div></section>
         <section class="panel"><div class="panel-heading"><i data-icon="history"></i><h2>Actividad</h2></div><ol id="activity" aria-label="Últimas jugadas"></ol></section>
         <section class="guide"><div class="guide-art" aria-hidden="true"><i>♣</i><b>♠</b></div><h2>Cómo golpear</h2><p>Combina escaleras o cartas del mismo valor en dos grupos de 3 y 4, o de 3 y 3 con una carta sobrante.</p><button class="rules-open">Ver reglas <i data-icon="arrow"></i></button></section>
       </aside>
@@ -39,5 +39,5 @@
   <dialog id="dialog"><div class="dialog-top"><span class="dialog-mark">♠</span><button id="close-dialog" aria-label="Cerrar"><i data-icon="x"></i></button></div><div id="dialog-content"></div></dialog>
   <div id="notice" role="status" aria-live="polite"></div>
   <script src="./peerjs.min.js"></script>
-  <script type="module" src="./app.js?v=reparto-3"></script>
+  <script type="module" src="./app.js?v=marcador-1"></script>
 </body></html>

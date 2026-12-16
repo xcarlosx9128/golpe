@@ -1,9 +1,33 @@
-﻿import {newHand,act,view} from './game.js';
-import {connectRelay} from './relay.js';
+import {newHand,act,view} from './game.js?v=marcador-1';
+import {connectRelay} from './relay.js?v=marcador-1';
 
-const seatId=i=>'golpe-xcarlosx9128-mesa-personal-v3-'+i;
+const seatId=i=>'golpe-xcarlosx9128-mesa-personal-v4-'+i;
 const ended=()=>Object.assign(Error('La otra persona se desconectó.'),{status:404});
 let session;
+const scoreKey = 'golpe-marcador-carlos-natie-1';
+function validScore(score) {
+  return Array.isArray(score) && score.length === 2 && score.every(n => Number.isSafeInteger(n) && n >= 0);
+}
+export function savedScore() {
+  try {
+    const score = JSON.parse(localStorage.getItem(scoreKey));
+    if (validScore(score)) return score;
+  } catch {}
+  return [0,0];
+}
+function saveScore(score) {
+  if (!validScore(score)) return;
+  const value = JSON.stringify(score);
+  if (localStorage.getItem(scoreKey) !== value) localStorage.setItem(scoreKey,value);
+}
+function startHand(s,remoteScore) {
+  if (s.game || !validScore(remoteScore)) return;
+  const local = savedScore();
+  s.game = newHand();
+  s.game.score = local.map((n,i)=>Math.max(n,remoteScore[i]));
+  saveScore(s.game.score);
+  s.rev++;
+}
 
 export function watchSeats(update) {
   const last=[0,0], keys=[null,null];
@@ -36,6 +60,7 @@ function perform(s,i,path,data) {
   if(path==='/next' && s.game.result) s.game=newHand(s.game);
   else if(path==='/move') act(s.game,i,data.action,data.id,data.pair);
   else throw Error('Jugada no disponible.');
+  if (s.game.result) saveScore(s.game.score);
   s.rev++;
 }
 function announce(s){s.relay.send({type:'here',seat:s.seat,nonce:crypto.randomUUID()});}
@@ -46,7 +71,7 @@ function receive(s,msg,from,privateMessage) {
     s.last=Date.now();
     if(!s.other || (s.seat===1 && !s.latest.state)){
       s.other=from;
-      s.relay.send({type:'ready',seat:s.seat},from);
+      s.relay.send({type:'ready',seat:s.seat,score:savedScore()},from);
     }
     return;
   }
@@ -55,16 +80,18 @@ function receive(s,msg,from,privateMessage) {
   if(msg.type==='ready' && msg.seat===1-s.seat){
     s.other=from;s.last=Date.now();
     if(s.seat===0){
-      if(!s.game){s.game=newHand();s.rev++;}
+      startHand(s,msg.score);
+      if(!s.game) return;
       publish(s);
-    } else s.relay.send({type:'sync',rev:s.latest.rev},from);
+    } else s.relay.send({type:'sync',rev:s.latest.rev,score:savedScore()},from);
     return;
   }
   if(from!==s.other) return;
   s.last=Date.now();
   if(s.seat===0){
     if(msg.type==='sync'){
-      if(!s.game){s.game=newHand();s.rev++;}
+      startHand(s,msg.score);
+      if(!s.game) return;
       if(msg.rev!==s.rev) publish(s);
     } else if(msg.type==='move'){
       if(s.lastAck===msg.id){publish(s,msg.id);return;}
@@ -72,7 +99,10 @@ function receive(s,msg,from,privateMessage) {
       catch(err){s.relay.send({type:'error',id:msg.id,message:err.message},from);}
     }
   } else if(msg.type==='state' && Number.isInteger(msg.rev) && msg.state){
-    if(msg.rev>=s.latest.rev) s.latest={rev:msg.rev,state:msg.state};
+    if(msg.rev>=s.latest.rev && validScore(msg.state.score)) {
+      s.latest={rev:msg.rev,state:msg.state};
+      saveScore([msg.state.score[1],msg.state.score[0]]);
+    }
     if(msg.ack && msg.ack===s.pending?.id) s.pending.resolve(s.latest);
   } else if(msg.type==='error' && s.pending?.id===msg.id) s.pending.reject(Error(msg.message));
 }
@@ -95,7 +125,7 @@ export async function claim(seat) {
     });
     s.timer=setInterval(()=>{
       announce(s);
-      if(s.seat===1 && s.other) s.relay.send({type:'sync',rev:s.latest.rev},s.other);
+      if(s.seat===1 && s.other) s.relay.send({type:'sync',rev:s.latest.rev,score:savedScore()},s.other);
       if(s.other && Date.now()-s.last>90000) disconnect();
     },5000);
     return {seat};
