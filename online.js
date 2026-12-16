@@ -1,4 +1,4 @@
-﻿import {newHand, act, view} from './game.js';
+import {newHand, act, view} from './game.js';
 
 const seatId = i => 'golpe-xcarlosx9128-mesa-personal-v2-'+i;
 let owner, channel, mySeat, game, revision, latest, pending, retry;
@@ -14,6 +14,7 @@ export function watchSeats(update) {
       if (links.has(i)) continue;
       const link = observer.connect(seatId(i),{metadata:{presence:true}});
       links.set(i,link);
+      setTimeout(()=>{if (!stopped && links.get(i)===link && !link.open) {links.delete(i);link.close();update(i,false);}},5500);
       link.on('open',()=>{if (!stopped) update(i,true);});
       link.on('close',()=>{if (!stopped && links.get(i) === link) {links.delete(i);update(i,false);}});
     }
@@ -58,6 +59,7 @@ export async function claim(seat) {
   owner=instance;
   function wire(link) {
     channel=link;
+    setTimeout(()=>{if(owner===instance && channel===link && !link.open){channel=null;link.close();}},6500);
     link.on('open',()=>{
       if (owner===instance && seat===0) {game=newHand();revision++;publish();}
     });
